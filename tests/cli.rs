@@ -61,10 +61,8 @@ fn text_of(value: &JsonValue) -> &str {
 
 fn hex_bytes(text: &str) -> Vec<u8> {
     let bytes = text.as_bytes();
-    assert!(
-        bytes.len().is_multiple_of(2),
-        "hex text carries whole bytes"
-    );
+    // Use bitmask parity instead of `usize::is_multiple_of` (1.87) to keep MSRV 1.70 clean.
+    assert!((bytes.len() & 1) == 0, "hex text carries whole bytes");
     (0..bytes.len())
         .step_by(2)
         .map(|at| {
@@ -425,30 +423,67 @@ fn test_a_file_name_carrying_a_non_utf8_byte_is_read() {
     let mut bad_name = dir.as_os_str().as_bytes().to_vec();
     bad_name.extend_from_slice(b"/ru\xffns.json");
     let bad_path = PathBuf::from(OsString::from_vec(bad_name));
-    std::fs::write(&bad_path, runs.as_bytes()).expect("the export stands under its byte name");
-    let log_path = dir.join("gitlog.txt");
-    std::fs::write(&log_path, log.as_bytes()).expect("the history stands");
-    let output = Command::new(env!("CARGO_BIN_EXE_catchledger"))
-        .arg("--ci-history")
-        .arg(bad_path.as_os_str())
-        .arg("--git-log")
-        .arg(&log_path)
-        .arg("--output")
-        .arg(dir.join("out/ledger.json"))
-        .arg("--report")
-        .arg(dir.join("out/report.md"))
-        .arg("--packs-dir")
-        .arg(dir.join("out/packs"))
-        .output()
-        .expect("the binary runs");
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "an export named with a raw byte builds"
-    );
-    assert!(output.stderr.is_empty());
-    assert!(dir.join("out/ledger.json").exists());
-    assert!(dir.join("out/packs/001-style-checks.json").exists());
+    match std::fs::write(&bad_path, runs.as_bytes()) {
+        Ok(()) => {
+            let log_path = dir.join("gitlog.txt");
+            std::fs::write(&log_path, log.as_bytes()).expect("the history stands");
+            let output = Command::new(env!("CARGO_BIN_EXE_catchledger"))
+                .arg("--ci-history")
+                .arg(bad_path.as_os_str())
+                .arg("--git-log")
+                .arg(&log_path)
+                .arg("--output")
+                .arg(dir.join("out/ledger.json"))
+                .arg("--report")
+                .arg(dir.join("out/report.md"))
+                .arg("--packs-dir")
+                .arg(dir.join("out/packs"))
+                .output()
+                .expect("the binary runs");
+            assert_eq!(
+                output.status.code(),
+                Some(0),
+                "an export named with a raw byte builds"
+            );
+            assert!(output.stderr.is_empty());
+            assert!(dir.join("out/ledger.json").exists());
+            assert!(dir.join("out/packs/001-style-checks.json").exists());
+        }
+        // macOS APFS (`EILSEQ` 92) and Seatbelt (`EPERM` 1) refuse non-UTF-8 directory entries;
+        // stage a `U+FFFD` sibling decoy to prove raw `0xff` bytes reach the OS unmodified.
+        Err(err)
+            if cfg!(target_os = "macos") && matches!(err.raw_os_error(), Some(92) | Some(1)) =>
+        {
+            std::fs::write(dir.join("ru\u{FFFD}ns.json"), runs.as_bytes())
+                .expect("the replacement-character decoy stands");
+            let log_path = dir.join("gitlog.txt");
+            std::fs::write(&log_path, log.as_bytes()).expect("the history stands");
+            let output = Command::new(env!("CARGO_BIN_EXE_catchledger"))
+                .arg("--ci-history")
+                .arg(bad_path.as_os_str())
+                .arg("--git-log")
+                .arg(&log_path)
+                .arg("--output")
+                .arg(dir.join("out/ledger.json"))
+                .arg("--report")
+                .arg(dir.join("out/report.md"))
+                .arg("--packs-dir")
+                .arg(dir.join("out/packs"))
+                .output()
+                .expect("the binary runs");
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "raw non-UTF-8 bytes reach the OS without replacement-character fallback"
+            );
+            assert_eq!(
+                output.stderr,
+                b"catchledger error: the workflow run export could not be read\n"
+            );
+            assert!(!dir.join("out/ledger.json").exists());
+        }
+        Err(err) => panic!("the export stands under its byte name: {err}"),
+    }
     std::fs::remove_dir_all(&dir).expect("a pin directory clears");
 }
 

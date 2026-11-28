@@ -103,8 +103,8 @@ pub fn json_float_text(value: f64) -> String {
             if let Ok(parsed) = format!("{other}e{unit}").parse::<f64>() {
                 if parsed.to_bits() == magnitude.to_bits()
                     && other.len() == digits.len()
-                    && digits.as_bytes()[digits.len() - 1] % 2 == 1
-                    && other.as_bytes()[other.len() - 1] % 2 == 0
+                    && (digits.as_bytes()[digits.len() - 1] & 1) == 1
+                    && (other.as_bytes()[other.len() - 1] & 1) == 0
                 {
                     digits = other;
                 }

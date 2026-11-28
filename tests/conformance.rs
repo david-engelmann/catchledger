@@ -713,6 +713,8 @@ fn gitlog_cases_match_the_recordings() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+// Preserve MSRV 1.70 compatibility under Rust 1.88+ Clippy `chunks_exact_to_as_chunks`.
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 fn hex_bytes(text: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len() / 2);
     let bytes = text.as_bytes();
@@ -888,7 +890,15 @@ fn replay_steps(dir: &Path, steps: &[JsonValue]) {
                 // The link stands in the fixture area, the parent of
                 // the built clone, and points at a sibling by name.
                 let area = dir.parent().expect("a fixture build dir has a parent");
+                // Windows distinguishes directory symlinks (`symlink_dir`) from file symlinks.
+                #[cfg(unix)]
                 std::os::unix::fs::symlink(
+                    area.join(text_of(step, "to")),
+                    area.join(text_of(step, "path")),
+                )
+                .expect("the fixture link is made");
+                #[cfg(windows)]
+                std::os::windows::fs::symlink_dir(
                     area.join(text_of(step, "to")),
                     area.join(text_of(step, "path")),
                 )
@@ -1029,6 +1039,10 @@ fn check_clone(case: &JsonValue) -> Result<(), String> {
         // The path read was a link into a fixture area holding the
         // built clone beside it, so clear the link and the area.
         let area = dir.parent().map(|parent| parent.to_path_buf());
+        // On Windows, a directory symlink is removed via `remove_dir` rather than `remove_file`.
+        #[cfg(windows)]
+        let _ = std::fs::remove_dir(&dir);
+        #[cfg(not(windows))]
         let _ = std::fs::remove_file(&dir);
         if let Some(area) = area {
             let _ = std::fs::remove_dir_all(&area);

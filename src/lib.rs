@@ -1,14 +1,15 @@
-//! Catchledger builds conservative per check scorecards from local history.
+//! Catchledger builds conservative per-check scorecards and evidence
+//! packs from local CI workflow history and Git history.
 //!
-//! This crate is the Rust port of the Python package of the same
-//! name. Port slice 1 carries the JSON reader with the duplicate key
-//! refusal, the timestamp reading, the ledger core with conservative
-//! attribution and evidence packs, the canaryfield substrate, and
-//! the deterministic JSON and markdown rendering. Port slice 2 adds
-//! workflow run ingestion, the repository label reading, Git log
-//! parsing and clone reading, and the digest helpers. Port
-//! slice 3 makes the binary the command line whole and retires
-//! the Python package, as the contract records.
+//! Workflow run exports and Git history inputs parse through `ingest`,
+//! optional planted-defect catch tables normalize through `canary`,
+//! and optional LLM token usage and pricing compute through `token`.
+//! The `ledger` module attributes check catches conservatively across
+//! commit windows, computes exact arbitrary-precision decimal runtime
+//! cost, assembles deterministic `catchledger-pack/1` packs,
+//! and validates ledgers and packs against independent truth. The
+//! `report` and `render` modules emit canonical JSON and Markdown
+//! scorecards.
 
 pub mod bigint;
 pub mod canary;

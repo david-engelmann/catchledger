@@ -1,21 +1,19 @@
-//! The catchledger command line over the Rust library.
+//! The `catchledger` command line over the Rust scorecard library.
 //!
-//! This shell is the closing slice of the port under obligations
-//! PORT3-1 to PORT3-3. It carries the one flat door of the Python
-//! command line, with the argument reading the contract probe
-//! recorded. A reading the argument reader refuses exits with
-//! code 2 and the short usage line of this shell on standard
-//! error, and a refusal of the tool exits with code 2 and the one
-//! refusal line, the catchledger error prefix and the wording, on
-//! standard error, and a door that succeeds exits with code 0 in
-//! silence. The arguments stand as the operating system hands them
-//! over, their bytes whole, so a file name carrying a byte that is
-//! not UTF-8 names the file it names.
+//! This binary exposes the flat command surface for building ledgers,
+//! Markdown scorecards, per-check evidence packs, and optional token
+//! cost documents, as well as the `--check-ledger`, `--check-report`,
+//! `--check-packs`, and `--check-token-cost` verification modes. A
+//! usage refusal exits with code 2 and prints the short usage line on
+//! standard error, a tool refusal exits with code 2 and prints the
+//! `catchledger error` line on standard error, and a clean run exits
+//! with code 0 in silence. Argument values stay in operating system
+//! string form end to end so path bytes reach the filesystem intact.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::Write;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -128,8 +126,52 @@ const FLAGS: &[FlagSpec] = &[
 /// system handed it over.
 type Values = HashMap<&'static str, OsString>;
 
-fn token_bytes(token: &OsString) -> &[u8] {
-    token.as_os_str().as_bytes()
+fn token_bytes(token: &OsString) -> Cow<'_, [u8]> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        Cow::Borrowed(token.as_os_str().as_bytes())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        Cow::Owned(
+            token
+                .as_os_str()
+                .encode_wide()
+                .map(|unit| if unit < 0x80 { unit as u8 } else { 0x80 })
+                .collect(),
+        )
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        Cow::Owned(token.to_string_lossy().into_owned().into_bytes())
+    }
+}
+
+fn inline_os_value(token: &OsString, after_equal: &[u8]) -> OsString {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        let _ = token;
+        OsString::from_vec(after_equal.to_vec())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        let _ = after_equal;
+        let wide: Vec<u16> = token.as_os_str().encode_wide().collect();
+        let equal = wide
+            .iter()
+            .position(|unit| *unit == u16::from(b'='))
+            .expect("an inline value follows an equals sign");
+        OsString::from_wide(&wide[equal + 1..])
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = token;
+        OsString::from(String::from_utf8_lossy(after_equal).into_owned())
+    }
 }
 
 /// The negative number shapes the Python argument reader does not
@@ -247,7 +289,8 @@ fn scan(args: &[OsString]) -> Scan {
     let mut position = 0;
     while position < args.len() {
         let token = &args[position];
-        let tok = token_bytes(token);
+        let tok_cow = token_bytes(token);
+        let tok: &[u8] = &tok_cow;
         if after_separator {
             refused_at_end = true;
             position += 1;
@@ -266,7 +309,7 @@ fn scan(args: &[OsString]) -> Scan {
             let (name, inline) = match long.iter().position(|byte| *byte == b'=') {
                 Some(equal) => (
                     &long[..equal],
-                    Some(OsString::from_vec(long[equal + 1..].to_vec())),
+                    Some(inline_os_value(token, &long[equal + 1..])),
                 ),
                 None => (long, None),
             };
@@ -290,7 +333,7 @@ fn scan(args: &[OsString]) -> Scan {
                             value
                         }
                         None => match args.get(position + 1) {
-                            Some(value) if !looks_like_option(token_bytes(value)) => {
+                            Some(value) if !looks_like_option(&token_bytes(value)) => {
                                 let value = value.clone();
                                 position += 2;
                                 value
@@ -632,7 +675,15 @@ fn run(args: &[OsString]) -> u8 {
     }
 }
 
+const WORKER_STACK_BYTES: usize = 64 * 1024 * 1024;
+
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
-    ExitCode::from(run(&args))
+    let code = std::thread::Builder::new()
+        .stack_size(WORKER_STACK_BYTES)
+        .spawn(move || run(&args))
+        .expect("the worker thread spawns")
+        .join()
+        .expect("the worker thread finishes");
+    ExitCode::from(code)
 }
