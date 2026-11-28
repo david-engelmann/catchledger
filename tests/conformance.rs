@@ -898,11 +898,27 @@ fn replay_steps(dir: &Path, steps: &[JsonValue]) {
                 )
                 .expect("the fixture link is made");
                 #[cfg(windows)]
-                std::os::windows::fs::symlink_dir(
-                    area.join(text_of(step, "to")),
-                    area.join(text_of(step, "path")),
-                )
-                .expect("the fixture link is made");
+                {
+                    // Windows requires `symlink_dir` for directory symlinks; when an unprivileged
+                    // local account lacks `SeCreateSymbolicLinkPrivilege` (`ERROR_PRIVILEGE_NOT_HELD`,
+                    // OS error 1314), fall back to an unprivileged NTFS directory junction (`mklink /J`).
+                    let target = area.join(text_of(step, "to"));
+                    let link = area.join(text_of(step, "path"));
+                    match std::os::windows::fs::symlink_dir(&target, &link) {
+                        Ok(()) => {}
+                        Err(err) if err.raw_os_error() == Some(1314) => {
+                            let status = std::process::Command::new("cmd")
+                                .args(["/c", "mklink", "/J"])
+                                .arg(&link)
+                                .arg(&target)
+                                .output()
+                                .expect("cmd mklink /J runs")
+                                .status;
+                            assert!(status.success(), "mklink /J creates fixture directory link");
+                        }
+                        Err(err) => panic!("the fixture link is made: {err}"),
+                    }
+                }
             }
             other => panic!("unknown fixture op {other}"),
         }
@@ -1032,9 +1048,15 @@ fn check_clone(case: &JsonValue) -> Result<(), String> {
     let dir = replay_clone(case);
     let outcome = read_git_history_from_clone(&dir, GIT_TIME_LIMIT);
     let result = check_clone_outcome(case, &dir, outcome);
-    if std::fs::symlink_metadata(&dir)
-        .map(|meta| meta.file_type().is_symlink())
-        .unwrap_or(false)
+    let is_symlink_fixture = case
+        .get("fixture")
+        .and_then(|f| f.get("style"))
+        .and_then(JsonValue::as_text)
+        == Some("symlink");
+    if is_symlink_fixture
+        || std::fs::symlink_metadata(&dir)
+            .map(|meta| meta.file_type().is_symlink())
+            .unwrap_or(false)
     {
         // The path read was a link into a fixture area holding the
         // built clone beside it, so clear the link and the area.

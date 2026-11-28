@@ -116,8 +116,8 @@ impl BigUint {
         debug_assert!(self.cmp_big(other) != Ordering::Less);
         let mut limbs = Vec::with_capacity(self.limbs.len());
         let mut borrow: i64 = 0;
-        for index in 0..self.limbs.len() {
-            let a = i64::from(self.limbs[index]);
+        for (index, &limb) in self.limbs.iter().enumerate() {
+            let a = i64::from(limb);
             let b = i64::from(*other.limbs.get(index).unwrap_or(&0));
             let mut diff = a - b - borrow;
             if diff < 0 {
@@ -357,8 +357,8 @@ impl BinaryUint {
     fn sub_binary(&self, other: &BinaryUint) -> BinaryUint {
         let mut limbs = Vec::with_capacity(self.limbs.len());
         let mut borrow: i64 = 0;
-        for index in 0..self.limbs.len() {
-            let a = i64::from(self.limbs[index]);
+        for (index, &limb) in self.limbs.iter().enumerate() {
+            let a = i64::from(limb);
             let b = i64::from(*other.limbs.get(index).unwrap_or(&0));
             let mut diff = a - b - borrow;
             if diff < 0 {

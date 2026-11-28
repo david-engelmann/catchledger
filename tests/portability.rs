@@ -1,7 +1,14 @@
 //! Cross-platform portability pins for inline OS-string flag values.
 
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+fn inline_flag(prefix: &str, path: &Path) -> OsString {
+    let mut arg = OsString::from(prefix);
+    arg.push(path.as_os_str());
+    arg
+}
 
 fn scratch_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -38,11 +45,11 @@ fn inline_equals_flags_build_scorecard_across_platforms() {
     std::fs::write(&gitlog, SYNTHETIC_GITLOG).expect("gitlog writes");
 
     let output = Command::new(env!("CARGO_BIN_EXE_catchledger"))
-        .arg(format!("--ci-history={}", runs.display()))
-        .arg(format!("--git-log={}", gitlog.display()))
-        .arg(format!("--output={}", ledger.display()))
-        .arg(format!("--report={}", report.display()))
-        .arg(format!("--packs-dir={}", packs.display()))
+        .arg(inline_flag("--ci-history=", &runs))
+        .arg(inline_flag("--git-log=", &gitlog))
+        .arg(inline_flag("--output=", &ledger))
+        .arg(inline_flag("--report=", &report))
+        .arg(inline_flag("--packs-dir=", &packs))
         .output()
         .expect("catchledger runs");
     assert_eq!(output.status.code(), Some(0));
@@ -56,7 +63,6 @@ fn inline_equals_flags_build_scorecard_across_platforms() {
 #[cfg(windows)]
 #[test]
 fn windows_inline_flag_preserves_unpaired_utf16_surrogate_path() {
-    use std::ffi::OsString;
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
 
     let dir = scratch_dir("wide-surrogate");
@@ -76,10 +82,10 @@ fn windows_inline_flag_preserves_unpaired_utf16_surrogate_path() {
 
     let output = Command::new(env!("CARGO_BIN_EXE_catchledger"))
         .arg(OsString::from_wide(&ci_arg))
-        .arg(format!("--git-log={}", gitlog.display()))
-        .arg(format!("--output={}", ledger.display()))
-        .arg(format!("--report={}", report.display()))
-        .arg(format!("--packs-dir={}", packs.display()))
+        .arg(inline_flag("--git-log=", &gitlog))
+        .arg(inline_flag("--output=", &ledger))
+        .arg(inline_flag("--report=", &report))
+        .arg(inline_flag("--packs-dir=", &packs))
         .output()
         .expect("catchledger runs");
     assert_eq!(output.status.code(), Some(0));
