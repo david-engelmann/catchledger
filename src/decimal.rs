@@ -70,6 +70,7 @@ fn digit_run(text: &[char], start: usize) -> (String, usize) {
 /// optional exponent. The not a number spelling may carry a digit
 /// payload. The stripped text is not returned, so a stored price
 /// text stays the verbatim input elsewhere.
+#[allow(clippy::result_unit_err)]
 pub fn parse_decimal(text: &str) -> Result<DecimalValue, ()> {
     let stripped: String = text.chars().filter(|ch| *ch != '_').collect();
     let chars: Vec<char> = stripped.chars().collect();

@@ -1,9 +1,8 @@
-//! The canaryfield substrate from the ingestion module.
+//! Validation and per-check normalization for `canaryfield` catch tables.
 //!
-//! The ledger core reads normalized canaryfield evidence for every
-//! check, so the document validation and the per check normalization
-//! are part of this port slice even though the rest of ingestion
-//! stays Python only.
+//! The ledger core reads normalized `canaryfield` evidence for every
+//! check when supplied, validating the catch table schema and counting
+//! planted defect outcomes per gate in report order.
 
 use crate::errors::CatchledgerError;
 use crate::jsonvalue::JsonValue;

@@ -26,6 +26,7 @@ fn scratch(name: &str) -> PathBuf {
 /// Write a stand-in git executable carrying the given shell body
 /// into its own directory under the scratch directory and return
 /// that directory, to stand first on the path.
+#[cfg(unix)]
 fn stand_in_git(dir: &Path, body: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let bin = dir.join("bin");
@@ -34,6 +35,34 @@ fn stand_in_git(dir: &Path, body: &str) -> PathBuf {
     std::fs::write(&script, body).expect("the stand-in writes");
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
         .expect("the stand-in stands executable");
+    bin
+}
+
+// Compile a native `git.exe` stand-in on Windows where POSIX `#!/bin/sh` scripts cannot execute.
+#[cfg(windows)]
+fn stand_in_git(dir: &Path, body: &str) -> PathBuf {
+    let bin = dir.join("bin");
+    std::fs::create_dir_all(&bin).expect("the stand-in directory stands");
+    let src = dir.join("stand_in_git.rs");
+    let rust_source = if body.contains("sleep 30") {
+        "fn main() { std::thread::sleep(std::time::Duration::from_secs(30)); }\n".to_string()
+    } else if body.contains("exit 1") {
+        "fn main() { std::process::exit(1); }\n".to_string()
+    } else {
+        format!(
+            "fn main() {{ std::thread::sleep(std::time::Duration::from_secs(1)); print!(\"commit {HASH_A}\\nparents \\ndate 2026-01-01T00:00:00Z\\nsubject Synthetic commit\\nA\\tf.txt\\n\"); }}\n"
+        )
+    };
+    std::fs::write(&src, rust_source).expect("the stand-in source writes");
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| std::ffi::OsString::from("rustc"));
+    let exe = bin.join("git.exe");
+    let status = std::process::Command::new(rustc)
+        .arg(&src)
+        .arg("-o")
+        .arg(&exe)
+        .status()
+        .expect("rustc compiles the stand-in git executable");
+    assert!(status.success(), "the stand-in git executable compiles");
     bin
 }
 

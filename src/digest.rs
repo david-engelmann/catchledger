@@ -79,6 +79,7 @@ fn compress(state: &mut [u32; 8], block: &[u8]) {
 /// The SHA-256 hash of the given bytes, as lowercase hex.
 ///
 /// Mirrors the Python `sha256_bytes` over hashlib.
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 pub fn sha256_bytes(data: &[u8]) -> String {
     let mut state = INITIAL_STATE;
     let bit_length = (data.len() as u64).wrapping_mul(8);
