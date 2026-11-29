@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 406" width="900" height="406" role="img" aria-label="catchledger CI History &amp; Git DAG Attribution Latency">
+  <rect width="900" height="406" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="32" y="42" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="19" font-weight="700" fill="#0f172a">catchledger CI History &amp; Git DAG Attribution Latency</text>
+  <text x="32" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#475569">Median of 5 runs on arm64-darwin (rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew), --release, 0 external crates)</text>
+  <rect x="610" y="28" width="12" height="12" rx="3" fill="#38bdf8"/>
+  <text x="628" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#0f172a">ledger + packs</text>
+  <rect x="750" y="28" width="12" height="12" rx="3" fill="#22c55e"/>
+  <text x="768" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#0f172a">--check-ledger</text>
+  <rect x="24" y="96" width="852" height="76" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="40" y="139" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#0f172a">100 runs / 50 commits</text>
+  <rect x="270" y="110" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="110" width="26.1" height="20" rx="5" fill="#38bdf8"/>
+  <text x="306.1" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">64.89 ms</text>
+  <rect x="270" y="138" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="138" width="14.6" height="20" rx="5" fill="#22c55e"/>
+  <text x="294.6" y="153" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">36.43 ms</text>
+  <rect x="24" y="188" width="852" height="76" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="40" y="231" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#0f172a">400 runs / 200 commits</text>
+  <rect x="270" y="202" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="202" width="52.4" height="20" rx="5" fill="#38bdf8"/>
+  <text x="332.4" y="217" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">130.37 ms</text>
+  <rect x="270" y="230" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="230" width="54.6" height="20" rx="5" fill="#22c55e"/>
+  <text x="334.6" y="245" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">135.93 ms</text>
+  <rect x="24" y="280" width="852" height="76" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="40" y="323" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#0f172a">1000 runs / 500 commits</text>
+  <rect x="270" y="294" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="294" width="434.8" height="20" rx="5" fill="#38bdf8"/>
+  <text x="714.8" y="309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">1081.76 ms</text>
+  <rect x="270" y="322" width="500" height="20" rx="5" fill="#f1f5f9"/>
+  <rect x="270" y="322" width="399.4" height="20" rx="5" fill="#22c55e"/>
+  <text x="679.4" y="337" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f172a">993.62 ms</text>
+</svg>

@@ -1,0 +1,25 @@
+#compdef catchledger
+
+_catchledger() {
+    _arguments -s \
+        '--ci-history=[workflow-run JSON export]:file:_files' \
+        '--git-log=[exported Git commit log]:file:_files' \
+        '--git-repo=[local Git clone directory]:directory:_files -/' \
+        '--canaryfield-results=[canaryfield results JSON]:file:_files' \
+        '--output=[output ledger JSON path]:file:_files' \
+        '--report=[output Markdown report path]:file:_files' \
+        '--packs-dir=[output evidence packs directory]:directory:_files -/' \
+        '--repo-label=[explicit repository label]:label:' \
+        '--cost-per-minute=[compute cost in USD per minute]:usd:' \
+        '--token-usage=[token usage JSON input]:file:_files' \
+        '--token-output=[token cost JSON output]:file:_files' \
+        '--price-per-input-token=[USD per input token]:usd:' \
+        '--price-per-output-token=[USD per output token]:usd:' \
+        '--check-ledger=[verify ledger JSON in read-only mode]:file:_files' \
+        '--check-report=[verify Markdown report in read-only mode]:file:_files' \
+        '--check-packs=[verify packs directory in read-only mode]:directory:_files -/' \
+        '--check-token-cost=[verify token cost JSON in read-only mode]:file:_files' \
+        '(-h --help)'{-h,--help}'[print usage]'
+}
+
+_catchledger "$@"

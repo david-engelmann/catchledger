@@ -1,0 +1,151 @@
+.TH CATCHLEDGER 1 "2026-11-28" "catchledger 0.37.0" "User Commands"
+.SH NAME
+catchledger \- empirical CI check scorecard and cost-per-catch accountant
+.SH SYNOPSIS
+.B catchledger
+.B \-\-ci\-history
+.I PATH
+.RB ( \-\-git\-log
+.I PATH
+|
+.B \-\-git\-repo
+.IR PATH )
+.RB [ \-\-canaryfield\-results
+.IR PATH ]
+.B \-\-output
+.I PATH
+.B \-\-report
+.I PATH
+.B \-\-packs\-dir
+.I DIR
+.RB [ \-\-repo\-label
+.IR TEXT ]
+.RB [ \-\-cost\-per\-minute
+.IR TEXT ]
+.RB [ \-\-token\-usage
+.I PATH
+.B \-\-token\-output
+.IR PATH ]
+.RB [ \-\-price\-per\-input\-token
+.IR TEXT ]
+.RB [ \-\-price\-per\-output\-token
+.IR TEXT ]
+.br
+.B catchledger
+.B \-\-ci\-history
+.I PATH
+.RB ( \-\-git\-log
+.I PATH
+|
+.B \-\-git\-repo
+.IR PATH )
+.RB ( \-\-check\-ledger
+.I PATH
+|
+.B \-\-check\-report
+.I PATH
+|
+.B \-\-check\-packs
+.I DIR
+|
+.B \-\-token\-usage
+.I PATH
+.B \-\-check\-token\-cost
+.IR PATH )
+.SH DESCRIPTION
+.B catchledger
+joins local CI workflow-run exports with Git commit ancestry to classify
+every failed check run as a true
+.BR catch ,
+a bare-retry
+.BR false_block ,
+or
+.BR unattributed ,
+pricing compute minutes and optional LLM token spend via exact fixed-point
+decimal arithmetic and emitting
+.B catchledger\-ledger/1
+and numbered
+.B catchledger\-pack/1
+files for
+.BR tameshi (1).
+.SH OPTIONS
+.TP
+.BI \-\-ci\-history " PATH"
+Path to completed workflow-run JSON export.
+.TP
+.BI \-\-git\-log " PATH"
+Path to exported Git commit history log.
+.TP
+.BI \-\-git\-repo " PATH"
+Path to local Git repository clone (bounded by a 120-second timeout).
+.TP
+.BI \-\-canaryfield\-results " PATH"
+Optional planted-defect evaluation JSON from canaryfield.
+.TP
+.BI \-\-output " PATH"
+Output path for the generated
+.B catchledger\-ledger/1
+JSON document.
+.TP
+.BI \-\-report " PATH"
+Output path for the generated Markdown scorecard report.
+.TP
+.BI \-\-packs\-dir " DIR"
+Output directory for numbered per-check
+.B catchledger\-pack/1
+files.
+.TP
+.BI \-\-repo\-label " TEXT"
+Explicit repository label recorded in emitted ledger and packs.
+.TP
+.BI \-\-cost\-per\-minute " TEXT"
+Compute cost in USD per minute (defaults to 0.008).
+.TP
+.BI \-\-token\-usage " PATH"
+Input path to a
+.B catchledger\-token\-usage/1
+document for LLM token cost accounting.
+.TP
+.BI \-\-token\-output " PATH"
+Output path for the generated
+.B catchledger\-token\-cost/1
+document (paired with
+.BR \-\-token\-usage ).
+.TP
+.BI \-\-price\-per\-input\-token " TEXT"
+Price in USD per input token (defaults to 0).
+.TP
+.BI \-\-price\-per\-output\-token " TEXT"
+Price in USD per output token (defaults to 0).
+.TP
+.BI \-\-check\-ledger " PATH"
+Read-only verification mode checking an existing ledger JSON file.
+.TP
+.BI \-\-check\-report " PATH"
+Read-only verification mode checking an existing Markdown scorecard.
+.TP
+.BI \-\-check\-packs " DIR"
+Read-only verification mode checking an existing packs directory.
+.TP
+.BI \-\-check\-token\-cost " PATH"
+Read-only verification mode checking an existing token-cost JSON file.
+.TP
+.BR \-h ", " \-\-help
+Print usage summary and exit 0.
+.SH EXIT STATUS
+.TP
+.B 0
+Write or verification completed cleanly.
+.TP
+.B 2
+Usage error, malformed input, duplicate JSON key, or check-mode mismatch.
+.SH EXAMPLES
+.nf
+catchledger --ci-history examples/synthetic-runs.json \
+  --git-log examples/synthetic-git-log.txt \
+  --output /tmp/ledger.json --report /tmp/report.md --packs-dir /tmp/packs
+.fi
+.SH SEE ALSO
+https://david-engelmann.github.io/catchledger/
+.SH AUTHORS
+David Engelmann
