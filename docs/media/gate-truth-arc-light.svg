@@ -6,7 +6,7 @@
 
   <g font-family="system-ui, -apple-system, sans-serif">
     <rect x="24" y="82" width="294" height="90" rx="11" fill="#ffffff" stroke="#d6d3cd" stroke-width="1.3"/>
-    <text x="38" y="106" fill="#1c1917" font-family="'SFMono-Regular', ui-monospace, monospace" font-size="13.5" font-weight="750">01  deadgate</text>
+    <text x="38" y="106" fill="#1c1917" font-family="'SFMono-Regular', ui-monospace, monospace" font-size="13.5" font-weight="750">01  stillgate</text>
     <text x="38" y="128" fill="#334155" font-size="12.5" font-weight="700">Did the required check run?</text>
     <text x="38" y="148" fill="#57534e" font-size="11.5">Protection, workflow YAML, and job history</text>
 

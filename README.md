@@ -78,8 +78,10 @@ catchledger \
   --output /tmp/cl-demo/ledger.json \
   --report /tmp/cl-demo/report.md \
   --packs-dir /tmp/cl-demo/packs
-cat /tmp/cl-demo/report.md
+head -n 17 /tmp/cl-demo/report.md
 ```
+
+The run prints nothing on success and writes `ledger.json`, `report.md`, and the two packs `001-style-checks.json` and `002-unit-checks.json`. The first 17 lines of the report hold the totals.
 
 ```markdown
 # Catchledger report
@@ -102,6 +104,16 @@ Repository synthetic-ledger-repo
 ```
 
 In `unit checks`, run `101` blocked commit `aaaa...`, commit `bbbb...` modified `src/math.py`, and run `102` passed on `bbbb...` (`catch`, `Cost per catch USD 0.042000`), whereas run `103` failed on `cccc...` and run `104` passed on a bare retry of the identical commit `cccc...` (`false_block`, `Flake rate 0.250000`).
+
+## Scope
+
+| Catchledger does | Catchledger does not |
+| --- | --- |
+| Read a local workflow run export and a local Git log export or clone, plus optional `canaryfield` results | Call GitHub or any other network service, so inputs are exported first with `gh` and `git` |
+| Count fires, blocks, flake rate, runtime, and cost for each check in exact fixed-point arithmetic | Guess at a catch, so a block with no later fix and validating run stays `unattributed` |
+| Count a block as a catch only when a later change touches the flagged code and a descendant commit then passes | Count a block followed by a bare retry of the same commit as a catch, which is recorded as a `false_block` |
+| Write a deterministic JSON ledger, a Markdown report, and one `catchledger-pack/1` file per check | Decide whether to keep or kill a check, which is the job of `tameshi` reading these packs |
+| Verify existing outputs read-only with `--check-ledger`, `--check-report`, `--check-packs`, or `--check-token-cost` | Price work, which is the job of `secondbill` |
 
 ## Exporting Inputs from GitHub
 
@@ -155,7 +167,7 @@ cargo package --locked
 
 | Tool | Question answered | Primary evidence |
 | --- | --- | --- |
-| [deadgate](https://github.com/david-engelmann/deadgate) | Did the required check actually run? | Branch protection, workflow YAML, and job history |
+| [stillgate](https://github.com/david-engelmann/stillgate) | Did the required check actually run? | Branch protection, workflow YAML, and job history |
 | [finaltree](https://github.com/david-engelmann/finaltree) | What exact tree did the gate run on? | Working-tree SHA-256 fingerprint bound to stamped logs |
 | [blindgate](https://github.com/david-engelmann/blindgate) | What files did the gate actually read? | Linux `strace` descriptor and path reconstruction |
 | [hookdoctor](https://github.com/david-engelmann/hookdoctor) | Do hooks enforce their declared rules? | Hook definitions reconciled against execution denials |

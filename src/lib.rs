@@ -1,15 +1,21 @@
 //! Catchledger builds conservative per-check scorecards and evidence
 //! packs from local CI workflow history and Git history.
 //!
-//! Workflow run exports and Git history inputs parse through `ingest`,
-//! optional planted-defect catch tables normalize through `canary`,
-//! and optional LLM token usage and pricing compute through `token`.
-//! The `ledger` module attributes check catches conservatively across
-//! commit windows, computes exact arbitrary-precision decimal runtime
-//! cost, assembles deterministic `catchledger-pack/1` packs,
-//! and validates ledgers and packs against independent truth. The
-//! `report` and `render` modules emit canonical JSON and Markdown
-//! scorecards.
+//! The crate reads a local workflow run export and a local Git log
+//! export or clone. It does not call GitHub or any other network
+//! service. Workflow run exports and Git history inputs parse
+//! through `ingest`, optional planted-defect catch tables normalize
+//! through `canary`, and optional token usage and pricing compute
+//! through `token`. The `ledger` module attributes a catch only
+//! when a later change touches the flagged code and a descendant
+//! commit then passes, records a bare retry of the same commit as
+//! a false block, and leaves every other block unattributed. It
+//! computes exact fixed-point runtime cost, assembles deterministic
+//! `catchledger-pack/1` packs, and validates ledgers and packs
+//! against independent truth. The `report` and `render` modules
+//! emit canonical JSON and Markdown scorecards. The packs are
+//! inputs for `tameshi`. They do not themselves decide whether to
+//! keep or kill a check.
 
 pub mod bigint;
 pub mod canary;
